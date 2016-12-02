@@ -48,7 +48,7 @@ uGASSpec_norm = UniGASSpec(Dist = "norm", ScalingType = "Identity", GASPar = lis
 
 iS = 1500 # length of the in sample period
 iH = nrow(dji30ret) - iS
-RefitEvery = 1  # lengnth of refit window
+RefitEvery = 21  # lengnth of refit window
 RefitWindow = "moving"  # updating scheme
 
 iN = ncol(dji30ret)
