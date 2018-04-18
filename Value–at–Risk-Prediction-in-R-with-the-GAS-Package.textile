@@ -1,6 +1,6 @@
 <pre><code>
 
-# This code reproduces the results of: Ardia, Boudt, and Catania (2016) 'Value–at–Risk Prediction in R with the GAS Package'.
+# This code reproduces the results of: Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
 # The script also reproduces the tables of the paper. The code made use of parallel computation. Change the option Ncluster = 7 at line 9 to manage the level of parallelization. Setting
 # Ncluster = NULL will impose usual sequential programming.
 
