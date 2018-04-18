@@ -13,8 +13,6 @@ Ncluster = 7
 ## Path where all the results are saved
 sDir = getwd()
 
-################## Create Folders ##################
-
 ################## FOLDERS ##################
 
 ## Path where all the results are saved
