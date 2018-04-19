@@ -100,10 +100,10 @@ vDist <- c("norm", "std", "sstd")
 for (sAsset in vAsset) {
   lVaR[[sAsset]] <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
   lES[[sAsset]]  <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
-  
+
   for (sDist in vDist) {
     obj_GAS = get(paste("luGASRoll_", sDist, sep = ""))
-    
+
     for (dAlpha in vAlpha) {
       lVaR[[sAsset]][,  sDist, paste(dAlpha)] <- quantile(obj_GAS[[sAsset]], dAlpha)
       lES[[sAsset]][,  sDist, paste(dAlpha)] <- ES(obj_GAS[[sAsset]], dAlpha)
@@ -123,20 +123,20 @@ lVaRBacktest <- list()
 
 for (sAsset in vAsset) {
   lVaRBacktest[[sAsset]] <- list()
-  
+
   for (sDist in vDist) {
     lVaRBacktest[[sAsset]][[sDist]] = list()
-    
+
     obj_GAS   = get(paste("luGASRoll_", sDist, sep = ""))
-    
+
     vRealised <- tail(getObs(obj_GAS[[sAsset]]), iH)
-    
+
     for (dAlpha in vAlpha) {
       lVaRBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]  = BacktestVaR(data = vRealised,
                                                                       VaR = lVaR[[sAsset]][, sDist, paste(dAlpha)], alpha = dAlpha)
     }
   }
-  
+
 }
 
 save(lVaRBacktest, file = paste(sDir_Empirical, "/lVaRBacktest.RData", sep = ""))
@@ -147,14 +147,14 @@ lVaRESBacktest <- list()
 
 for (sAsset in vAsset) {
   lVaRESBacktest[[sAsset]] <- list()
-  
+
   for (sDist in vDist) {
     lVaRESBacktest[[sAsset]][[sDist]] = list()
-    
+
     obj_GAS   = get(paste("luGASRoll_", sDist, sep = ""))
-    
+
     vRealised <- tail(getObs(obj_GAS[[sAsset]]), iH)
-    
+
     for (dAlpha in vAlpha) {
       lVaRESBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]  = FZLoss(data = vRealised,
                                                                    VaR = lVaR[[sAsset]][, sDist, paste(dAlpha)],
@@ -162,7 +162,7 @@ for (sAsset in vAsset) {
                                                                    alpha = dAlpha)
     }
   }
-  
+
 }
 
 save(lVaRESBacktest, file = paste(sDir_Empirical, "/lVaRESBacktest.RData", sep = ""))
@@ -253,12 +253,7 @@ mTab_Loss <- format(round(cbind(cBackTest[, "Loss-QL", , "0.01"]/cBackTest[, "Lo
 
 mTab_Loss[mTab_Loss_numeric > 1.0] <- paste("\\grb{",mTab_Loss[mTab_Loss_numeric > 1.0], "}", sep = "")
 
-mTab_Loss[, ncol(mTab_Loss)] <- paste(mTab_Loss[, ncol(mTab_Loss)], "\\\\")
-
-mTab_Loss <- mTab_Loss[sort(rownames(mTab_Loss)), ]
-
-write.table(mTab_Loss, file = paste(sDir_Tables, "/mTab_Loss-QL.txt", sep = ""), sep = " & ", quote = FALSE,
-            row.names = TRUE, col.names = FALSE)
+mTab_Loss_QL = mTab_Loss[, -c(1, 4)]
 
 ## Loss VaR-ES
 mTab_Loss_numeric <- cbind(cBackTest[, "Loss-FZL", , "0.01"]/cBackTest[, "Loss-FZL", "GAS-norm", "0.01"],
@@ -269,15 +264,17 @@ mTab_Loss <- format(round(cbind(cBackTest[, "Loss-FZL", , "0.01"]/cBackTest[, "L
 
 mTab_Loss[mTab_Loss_numeric > 1.0] <- paste("\\grb{",mTab_Loss[mTab_Loss_numeric > 1.0], "}", sep = "")
 
+mTab_Loss_FZL = mTab_Loss[, -c(1, 4)]
+
+mTab_Loss = cbind(mTab_Loss_QL, mTab_Loss_FZL)
+
 mTab_Loss[, ncol(mTab_Loss)] <- paste(mTab_Loss[, ncol(mTab_Loss)], "\\\\")
 
 mTab_Loss <- mTab_Loss[sort(rownames(mTab_Loss)), ]
 
-write.table(mTab_Loss, file = paste(sDir_Tables, "/mTab_Loss-FZL.txt", sep = ""), sep = " & ", quote = FALSE,
+write.table(mTab_Loss, file = paste(sDir_Tables, "/mTab_Loss.txt", sep = ""), sep = " & ", quote = FALSE,
             row.names = TRUE, col.names = FALSE)
-
-
-
+#
 ### Figures
 
 ### clear workspace
