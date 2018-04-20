@@ -1,5 +1,3 @@
-<pre><code>
-
 # This code reproduces the results of: 
 # Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
 # The script also reproduces the tables of the paper. 
@@ -10,34 +8,47 @@
 # The first part of the script reproduces the chuck codes reported in the paper.
 # The second part of the code reproduces the results obtained in the empirical section.
 
+##############################################################
+#           INSTALLATION AND SESSION INFO                   #
+##############################################################
+
 # install.packages("devtools")
 # require("devtools")
 # devtools::install_github("LeopoldoCatania/GAS")
 
-rm(list = ls())
-library("GAS")
-library("parallel")
-
-# setwd("G:/Dropbox/ArdiaBoudtCatania/Paper_GAS_Empirical/Code/RESULTS/LEO")
-
-################## FOLDERS ##################
-
-## Path where all the results are saved
-sDir <- paste0(getwd(), "/")
-
-sDir_Tables <- paste(sDir, "Tables/", sep = "")
-dir.create(sDir_Tables, showWarnings = FALSE)
-
-sDir_Empirical <- paste(sDir, "Empirical/", sep = "")
-dir.create(sDir_Empirical, showWarnings = FALSE)
-
-sDir_Figures <- paste(sDir, "Figures/", sep = "")
-dir.create(sDir_Figures, showWarnings = FALSE)
-
+# R version 3.4.4 (2018-03-15)
+# Platform: x86_64-w64-mingw32/x64 (64-bit)
+# Running under: Windows 7 x64 (build 7601) Service Pack 1
+# 
+# Matrix products: default
+# 
+# locale:
+#   [1] LC_COLLATE=French_Switzerland.1252  LC_CTYPE=French_Switzerland.1252   
+# [3] LC_MONETARY=French_Switzerland.1252 LC_NUMERIC=C                       
+# [5] LC_TIME=French_Switzerland.1252    
+# 
+# attached base packages:
+#   [1] parallel  stats     graphics  grDevices utils     datasets  methods   base     
+# 
+# other attached packages:
+#   [1] GAS_0.2.7
+# 
+# loaded via a namespace (and not attached):
+#   [1] Rcpp_0.12.16      lattice_0.20-35   binman_0.1.0      XML_3.98-1.10    
+# [5] zoo_1.8-1         assertthat_0.2.0  bitops_1.0-6      truncnorm_1.0-8  
+# [9] MASS_7.3-49       grid_3.4.4        semver_0.2.0      cubature_1.3-11  
+# [13] xts_0.10-2        tools_3.4.4       RSelenium_1.7.1   wdman_0.2.2      
+# [17] numDeriv_2016.8-1 yaml_2.1.18       compiler_3.4.4    caTools_1.17.1   
+# [21] openssl_1.0.1     Rsolnp_1.16   
 
 ##############################################################
 #                         FIRST PART                         #
 ##############################################################
+
+rm(list = ls())
+options(digits = 7, max.print = 40)
+
+library("GAS")
 
 data("dji30ret", package = "GAS")
 dji30ret <- tail(dji30ret, 2500)
@@ -46,10 +57,11 @@ GASSpec_N <- UniGASSpec(Dist = "norm", GASPar = list(scale = TRUE))
 GASSpec_ST <- UniGASSpec(Dist = "std", GASPar = list(scale = TRUE))
 GASSpec_SKST <- UniGASSpec(Dist = "sstd", GASPar = list(scale = TRUE))
 
+library("parallel")
 cluster <- makeCluster(2)
 H <- 1000
 Roll_N <- UniGASRoll(dji30ret[, "GE"], GASSpec_N, RefitEvery = 5,
-                       cluster = cluster, ForecastLength = H)
+                     cluster = cluster, ForecastLength = H)
 
 alpha <- 0.01
 VaR_N <- quantile(Roll_N, probs = alpha)
@@ -69,13 +81,31 @@ round(VaRBacktest_ST$Loss$Loss / VaRBacktest_N$Loss$Loss, 2)
 FZL <- FZLoss(data = tail(dji30ret[, "GE"], H), VaR = VaR_N, ES = ES_N, alpha = alpha)
 
 stopCluster(cluster)
-rm(list = ls())
 
 ##############################################################
 #                        SECOND PART                         #
 ##############################################################
 
-Ncluster <- 36
+rm(list = ls())
+options(digits = 7, max.print = 40)
+library("GAS")
+library("parallel")
+
+Ncluster <- 36 
+
+################## FOLDERS ##################
+
+## Path where all the results are saved
+sDir <- paste0(getwd(), "/")
+
+sDir_Tables <- paste(sDir, "Tables/", sep = "")
+dir.create(sDir_Tables, showWarnings = FALSE)
+
+sDir_Empirical <- paste(sDir, "Empirical/", sep = "")
+dir.create(sDir_Empirical, showWarnings = FALSE)
+
+sDir_Figures <- paste(sDir, "Figures/", sep = "")
+dir.create(sDir_Figures, showWarnings = FALSE)
 
 ################## DATA ##################
 
@@ -86,11 +116,14 @@ vAsset <- colnames(dji30ret)
 
 ########## MODEL SPECIFICATION ###############
 
-uGASSpec_sstd <- UniGASSpec(Dist = "sstd", ScalingType = "Identity", GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
+uGASSpec_sstd <- UniGASSpec(Dist = "sstd", ScalingType = "Identity", 
+                            GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
 
-uGASSpec_std  <- UniGASSpec(Dist = "std", ScalingType = "Identity", GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
+uGASSpec_std  <- UniGASSpec(Dist = "std", ScalingType = "Identity", 
+                            GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
 
-uGASSpec_norm <- UniGASSpec(Dist = "norm", ScalingType = "Identity", GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
+uGASSpec_norm <- UniGASSpec(Dist = "norm", ScalingType = "Identity", 
+                            GASPar = list(location = FALSE, scale = TRUE, shape = FALSE))
 
 #### Forecast design
 
@@ -131,8 +164,7 @@ save(luGASRoll_std,  file = paste(sDir_Empirical, "/luGASRoll_std.RData", sep = 
 save(luGASRoll_norm, file = paste(sDir_Empirical, "/luGASRoll_norm.RData", sep = ""))
 
 
-
-################## Univariate Comparison #####################
+################## EMPIRICAL ##################
 
 ### VaR and ES Analysis
 
@@ -152,10 +184,11 @@ clusterExport(cluster, c("vDist", "vAlpha", "iH", paste("luGASRoll_", vDist, sep
 
 lVaR <- parLapply(cluster, vAsset, function(sAsset) {
   
-  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
+  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), 
+                dimnames = list(1:iH, vDist, vAlpha))
   
   for (sDist in vDist) {
-    obj_GAS = get(paste("luGASRoll_", sDist, sep = ""))
+    obj_GAS <- get(paste("luGASRoll_", sDist, sep = ""))
     for (dAlpha in vAlpha) {
       mOut[,  sDist, paste(dAlpha)] <- quantile(obj_GAS[[sAsset]], dAlpha)
     }
@@ -168,10 +201,11 @@ names(lVaR) <- vAsset
 
 lES <- parLapply(cluster, vAsset, function(sAsset) {
   
-  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
+  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), 
+                dimnames = list(1:iH, vDist, vAlpha))
   
   for (sDist in vDist) {
-    obj_GAS = get(paste("luGASRoll_", sDist, sep = ""))
+    obj_GAS <- get(paste("luGASRoll_", sDist, sep = ""))
     for (dAlpha in vAlpha) {
       mOut[,  sDist, paste(dAlpha)] <- ES(obj_GAS[[sAsset]], dAlpha)
     }
@@ -196,20 +230,20 @@ lVaRBacktest <- list()
 
 for (sAsset in vAsset) {
   lVaRBacktest[[sAsset]] <- list()
-
+  
   for (sDist in vDist) {
     lVaRBacktest[[sAsset]][[sDist]] = list()
-
-    obj_GAS   = get(paste("luGASRoll_", sDist, sep = ""))
-
+    
+    obj_GAS <- get(paste("luGASRoll_", sDist, sep = ""))
+    
     vRealised <- tail(getObs(obj_GAS[[sAsset]]), iH)
-
+    
     for (dAlpha in vAlpha) {
-      lVaRBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]  = BacktestVaR(data = vRealised,
+      lVaRBacktest[[sAsset]][[sDist]][[paste(dAlpha)]] <- BacktestVaR(data = vRealised,
                                                                       VaR = lVaR[[sAsset]][, sDist, paste(dAlpha)], alpha = dAlpha)
     }
   }
-
+  
 }
 
 save(lVaRBacktest, file = paste(sDir_Empirical, "/lVaRBacktest.RData", sep = ""))
@@ -220,34 +254,35 @@ lVaRESBacktest <- list()
 
 for (sAsset in vAsset) {
   lVaRESBacktest[[sAsset]] <- list()
-
+  
   for (sDist in vDist) {
     lVaRESBacktest[[sAsset]][[sDist]] = list()
-
-    obj_GAS   = get(paste("luGASRoll_", sDist, sep = ""))
-
+    
+    obj_GAS <- get(paste("luGASRoll_", sDist, sep = ""))
+    
     vRealised <- tail(getObs(obj_GAS[[sAsset]]), iH)
-
+    
     for (dAlpha in vAlpha) {
-      lVaRESBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]  = FZLoss(data = vRealised,
+      lVaRESBacktest[[sAsset]][[sDist]][[paste(dAlpha)]] <- FZLoss(data = vRealised,
                                                                    VaR = lVaR[[sAsset]][, sDist, paste(dAlpha)],
                                                                    ES  = lES[[sAsset]][, sDist, paste(dAlpha)],
                                                                    alpha = dAlpha)
     }
   }
-
+  
 }
 
 save(lVaRESBacktest, file = paste(sDir_Empirical, "/lVaRESBacktest.RData", sep = ""))
 
 # Extract Losses
 
-cLoss <- array(NA, dim = c(iH, length(vAsset), length(vDist), length(vAlpha), 2), dimnames = list(1:iH, vAsset, vDist, vAlpha, c("QL", "FZL")))
+cLoss <- array(NA, dim = c(iH, length(vAsset), length(vDist), length(vAlpha), 2), 
+               dimnames = list(1:iH, vAsset, vDist, vAlpha, c("QL", "FZL")))
 
 for (sAsset in vAsset) {
   for (sDist in vDist) {
     for (dAlpha in vAlpha) {
-      cLoss[, sAsset, sDist, paste(dAlpha), "QL"] <- lVaRBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]$Loss$LossSeries
+      cLoss[, sAsset, sDist, paste(dAlpha), "QL"]  <- lVaRBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]$Loss$LossSeries
       cLoss[, sAsset, sDist, paste(dAlpha), "FZL"] <- lVaRESBacktest[[sAsset]][[sDist]][[paste(dAlpha)]]
     }
   }
@@ -259,7 +294,7 @@ save(cLoss, file = paste(sDir_Empirical, "/cLoss.RData", sep = ""))
 
 ################ TABLES ########################
 
-# Testing difference in predictive ability between GAS specifications.
+# Testing difference in predictive ability between GAS specifications
 
 ### clear workspace
 
@@ -289,14 +324,14 @@ cBackTest <- array(NA, dim = c(length(vAsset), length(vTestNames),length(vModels
 for (sAsset in vAsset) {
   for (sDist in vDist) {
     for (dAlpha in vAlpha) {
-      cBackTest[sAsset, "LRuc", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$LRuc["Pvalue"]
-      cBackTest[sAsset, "LRcc", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$LRcc["Pvalue"]
-      cBackTest[sAsset, "DQ", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$DQ$pvalue
-      cBackTest[sAsset, "AE", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AE
-      cBackTest[sAsset, "ADmean", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AD["ADmean"]
-      cBackTest[sAsset, "ADmax", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AD["ADmax"]
-      cBackTest[sAsset, "Loss-QL", paste("GAS", sDist, sep = "-"), dAlpha] = lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$Loss$Loss
-      cBackTest[sAsset, "Loss-FZL", paste("GAS", sDist, sep = "-"), dAlpha] = mean(lVaRESBacktest[[sAsset]][[sDist]][[dAlpha]])
+      cBackTest[sAsset, "LRuc", paste("GAS", sDist, sep = "-"), dAlpha]     <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$LRuc["Pvalue"]
+      cBackTest[sAsset, "LRcc", paste("GAS", sDist, sep = "-"), dAlpha]     <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$LRcc["Pvalue"]
+      cBackTest[sAsset, "DQ", paste("GAS", sDist, sep = "-"), dAlpha]       <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$DQ$pvalue
+      cBackTest[sAsset, "AE", paste("GAS", sDist, sep = "-"), dAlpha]       <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AE
+      cBackTest[sAsset, "ADmean", paste("GAS", sDist, sep = "-"), dAlpha]   <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AD["ADmean"]
+      cBackTest[sAsset, "ADmax", paste("GAS", sDist, sep = "-"), dAlpha]    <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$AD["ADmax"]
+      cBackTest[sAsset, "Loss-QL", paste("GAS", sDist, sep = "-"), dAlpha]  <- lVaRBacktest[[sAsset]][[sDist]][[dAlpha]]$Loss$Loss
+      cBackTest[sAsset, "Loss-FZL", paste("GAS", sDist, sep = "-"), dAlpha] <- mean(lVaRESBacktest[[sAsset]][[sDist]][[dAlpha]])
     }
   }
 }
@@ -322,7 +357,8 @@ mTab_Loss_numeric <- cbind(cBackTest[, "Loss-QL", , "0.01"]/cBackTest[, "Loss-QL
                            cBackTest[, "Loss-QL", , "0.05"]/cBackTest[, "Loss-QL", "GAS-norm", "0.05"])
 
 mTab_Loss <- format(round(cbind(cBackTest[, "Loss-QL", , "0.01"]/cBackTest[, "Loss-QL", "GAS-norm", "0.01"],
-                                cBackTest[, "Loss-QL", , "0.05"]/cBackTest[, "Loss-QL", "GAS-norm", "0.05"]), 2), digits = 2, scientific = FALSE)
+                                cBackTest[, "Loss-QL", , "0.05"]/cBackTest[, "Loss-QL", "GAS-norm", "0.05"]), 2), 
+                    digits = 2, scientific = FALSE)
 
 mTab_Loss[mTab_Loss_numeric > 1.0] <- paste("\\grb{",mTab_Loss[mTab_Loss_numeric > 1.0], "}", sep = "")
 
@@ -333,7 +369,8 @@ mTab_Loss_numeric <- cbind(cBackTest[, "Loss-FZL", , "0.01"]/cBackTest[, "Loss-F
                            cBackTest[, "Loss-FZL", , "0.05"]/cBackTest[, "Loss-FZL", "GAS-norm", "0.05"])
 
 mTab_Loss <- format(round(cbind(cBackTest[, "Loss-FZL", , "0.01"]/cBackTest[, "Loss-FZL", "GAS-norm", "0.01"],
-                                cBackTest[, "Loss-FZL", , "0.05"]/cBackTest[, "Loss-FZL", "GAS-norm", "0.05"]), 2), digits = 2, scientific = FALSE)
+                                cBackTest[, "Loss-FZL", , "0.05"]/cBackTest[, "Loss-FZL", "GAS-norm", "0.05"]), 2), 
+                    digits = 2, scientific = FALSE)
 
 mTab_Loss[mTab_Loss_numeric > 1.0] <- paste("\\grb{",mTab_Loss[mTab_Loss_numeric > 1.0], "}", sep = "")
 
@@ -347,8 +384,8 @@ mTab_Loss <- mTab_Loss[sort(rownames(mTab_Loss)), ]
 
 write.table(mTab_Loss, file = paste(sDir_Tables, "/mTab_Loss.txt", sep = ""), sep = " & ", quote = FALSE,
             row.names = TRUE, col.names = FALSE)
-#
-### Figures
+
+################ FIGURE ###########################
 
 ### clear workspace
 
@@ -381,14 +418,16 @@ layout(matrix(1, 1, 1), heights = c(2, 2, 2, 2))
 
 vLim <- c(min(cVaR, vY), max(cVaR, vY))
 
-plot(vDates, rep(0, length(vDates)), type = "n", xlab = "", ylab = "", xaxt = "n", cex.axis = 1.5, las = 1, ylim = vLim)
+plot(vDates, rep(0, length(vDates)), type = "n", xlab = "", ylab = "", 
+     xaxt = "n", cex.axis = 1.5, las = 1, ylim = vLim)
 grid(nx = 10, ny = 10, col = "gray", lty = "dotted")
 points(vDates, vY, col = "gray30", cex = 1.5)
 
 lines(vDates, cVaR[, "norm", "0.01"], col = "red", lwd = 2)
 lines(vDates, cVaR[, "std", "0.01"], col = "blue", lwd = 2, lty = 2)
 
-legend("topleft", legend = c("GAS-N", "GAS-ST"), lwd = 2, lty = c(1, 2), col = c("red", "blue"), cex = 1.5, bg = "white")
+legend("topleft", legend = c("GAS-N", "GAS-ST"), lwd = 2, lty = c(1, 2), 
+       col = c("red", "blue"), cex = 1.5, bg = "white")
 
 Label_Dates <- seq(min(vDates), max(vDates) + 10, "quarter")
 Label_Dates_Q <- sapply(Label_Dates, function(x) substr(x, 1, 7))
@@ -398,4 +437,5 @@ axis.Date(1, at = seq(min(vDates), max(vDates) + 0, "month"), labels = FALSE, tc
 
 dev.off()
 
-</code></pre>
+
+
