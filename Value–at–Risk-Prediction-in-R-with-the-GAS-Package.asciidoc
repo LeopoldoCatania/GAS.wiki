@@ -1,12 +1,9 @@
 # This code reproduces the results of: 
 # Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
-# The script also reproduces the tables of the paper. 
-# The code made use of parallel computation. Change the option Ncluster = 7 at line 9
-# to manage the level of parallelization. Setting Ncluster = NULL will
-# impose usual sequential programming.
 
 # The first part of the script reproduces the chuck codes reported in the paper.
 # The second part of the code reproduces the results obtained in the empirical section.
+# The code made use of parallel computation.
 
 ##############################################################
 #           INSTALLATION AND SESSION INFO                   #
