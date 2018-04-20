@@ -1,3 +1,4 @@
+```
 # This code reproduces the results of: 
 # Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
 
@@ -434,5 +435,5 @@ axis.Date(1, at = seq(min(vDates), max(vDates) + 0, "month"), labels = FALSE, tc
 
 dev.off()
 
-
+```
 
