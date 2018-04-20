@@ -1,17 +1,24 @@
 <pre><code>
 
-# This code reproduces the results of: Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
-# The script also reproduces the tables of the paper. The code made use of parallel computation. Change the option Ncluster = 7 at line 9 to manage the level of parallelization. Setting
-# Ncluster = NULL will impose usual sequential programming.
+# This code reproduces the results of: 
+# Ardia, Boudt, and Catania (2018) 'Downside Risk Evaluation with the R Package GAS'.
+# The script also reproduces the tables of the paper. 
+# The code made use of parallel computation. Change the option Ncluster = 7 at line 9
+# to manage the level of parallelization. Setting Ncluster = NULL will
+# impose usual sequential programming.
 
-# Starting
+# The first part of the script reproduces the chuck codes reported in the paper.
+# The second part of the code reproduces the results obtained in the empirical section.
 
+# install.packages("devtools")
+# require("devtools")
+# devtools::install_github("LeopoldoCatania/GAS")
+
+rm(list = ls())
+library("GAS")
 library("parallel")
 
-Ncluster = 7
-
-## Path where all the results are saved
-sDir = getwd()
+# setwd("G:/Dropbox/ArdiaBoudtCatania/Paper_GAS_Empirical/Code/RESULTS/LEO")
 
 ################## FOLDERS ##################
 
@@ -26,6 +33,49 @@ dir.create(sDir_Empirical, showWarnings = FALSE)
 
 sDir_Figures <- paste(sDir, "Figures/", sep = "")
 dir.create(sDir_Figures, showWarnings = FALSE)
+
+
+##############################################################
+#                         FIRST PART                         #
+##############################################################
+
+data("dji30ret", package = "GAS")
+dji30ret <- tail(dji30ret, 2500)
+
+GASSpec_N <- UniGASSpec(Dist = "norm", GASPar = list(scale = TRUE))
+GASSpec_ST <- UniGASSpec(Dist = "std", GASPar = list(scale = TRUE))
+GASSpec_SKST <- UniGASSpec(Dist = "sstd", GASPar = list(scale = TRUE))
+
+cluster <- makeCluster(2)
+H <- 1000
+Roll_N <- UniGASRoll(dji30ret[, "GE"], GASSpec_N, RefitEvery = 5,
+                       cluster = cluster, ForecastLength = H)
+
+alpha <- 0.01
+VaR_N <- quantile(Roll_N, probs = alpha)
+ES_N <- ES(Roll_N, probs = alpha)
+
+VaRBacktest_N <- BacktestVaR(data = tail(dji30ret[, "GE"], H), VaR = VaR_N, alpha = alpha)
+VaRBacktest_N$DQ
+
+Roll_ST <- UniGASRoll(dji30ret[, "GE"], GASSpec_ST, RefitEvery = 5,
+                      cluster = cluster, ForecastLength = H)
+
+VaR_ST <- quantile(Roll_ST, probs = alpha)
+VaRBacktest_ST <- BacktestVaR(data = tail(dji30ret[, "GE"], H), VaR = VaR_ST, alpha = alpha)
+VaRBacktest_ST$DQ
+
+round(VaRBacktest_ST$Loss$Loss / VaRBacktest_N$Loss$Loss, 2)
+FZL <- FZLoss(data = tail(dji30ret[, "GE"], H), VaR = VaR_N, ES = ES_N, alpha = alpha)
+
+stopCluster(cluster)
+rm(list = ls())
+
+##############################################################
+#                        SECOND PART                         #
+##############################################################
+
+Ncluster <- 36
 
 ################## DATA ##################
 
@@ -80,7 +130,7 @@ save(luGASRoll_sstd, file = paste(sDir_Empirical, "/luGASRoll_sstd.RData", sep =
 save(luGASRoll_std,  file = paste(sDir_Empirical, "/luGASRoll_std.RData", sep = ""))
 save(luGASRoll_norm, file = paste(sDir_Empirical, "/luGASRoll_norm.RData", sep = ""))
 
-if (!is.null(Ncluster)) stopCluster(cluster)
+
 
 ################## Univariate Comparison #####################
 
@@ -97,19 +147,42 @@ lES  <- list()
 
 vDist <- c("norm", "std", "sstd")
 
-for (sAsset in vAsset) {
-  lVaR[[sAsset]] <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
-  lES[[sAsset]]  <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
+clusterEvalQ(cluster, library(GAS))
+clusterExport(cluster, c("vDist", "vAlpha", "iH", paste("luGASRoll_", vDist, sep = "")))
 
+lVaR <- parLapply(cluster, vAsset, function(sAsset) {
+  
+  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
+  
   for (sDist in vDist) {
     obj_GAS = get(paste("luGASRoll_", sDist, sep = ""))
-
     for (dAlpha in vAlpha) {
-      lVaR[[sAsset]][,  sDist, paste(dAlpha)] <- quantile(obj_GAS[[sAsset]], dAlpha)
-      lES[[sAsset]][,  sDist, paste(dAlpha)] <- ES(obj_GAS[[sAsset]], dAlpha)
+      mOut[,  sDist, paste(dAlpha)] <- quantile(obj_GAS[[sAsset]], dAlpha)
     }
   }
-}
+  
+  return(mOut)
+})
+
+names(lVaR) <- vAsset
+
+lES <- parLapply(cluster, vAsset, function(sAsset) {
+  
+  mOut <- array(NA, dim = c(iH, length(vDist), length(vAlpha)), dimnames = list(1:iH, vDist, vAlpha))
+  
+  for (sDist in vDist) {
+    obj_GAS = get(paste("luGASRoll_", sDist, sep = ""))
+    for (dAlpha in vAlpha) {
+      mOut[,  sDist, paste(dAlpha)] <- ES(obj_GAS[[sAsset]], dAlpha)
+    }
+  }
+  
+  return(mOut)
+})
+
+names(lES) <- vAsset
+
+if (!is.null(Ncluster)) stopCluster(cluster)
 
 save(lVaR, file = paste(sDir_Empirical, "/lVaR.RData", sep = ""))
 save(lES, file = paste(sDir_Empirical, "/lES.RData", sep = ""))
