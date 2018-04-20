@@ -7,7 +7,7 @@
 # The code made use of parallel computation.
 
 ##############################################################
-#           INSTALLATION AND SESSION INFO                   #
+#           INSTALLATION AND SESSION INFO                    #
 ##############################################################
 
 # install.packages("devtools")
